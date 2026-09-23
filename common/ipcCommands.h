@@ -16,3 +16,6 @@
 #define IPC_COMMAND_ARM9_RESTORE_TWL_MODE           0x11
 #define IPC_COMMAND_ARM9_GET_BUILT_IN_DLDI_DRIVER   0x12
 #define IPC_COMMAND_ARM9_GET_BUILT_IN_DLDI_HEADER   0x13
+
+/// @brief Language override value sent with \see IPC_COMMAND_ARM9_APPLY_ARM7_PATCHES when there is no override.
+#define IPC_LANGUAGE_OVERRIDE_NONE                  0xFF

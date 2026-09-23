@@ -4,6 +4,7 @@
 #include "SdkVersion.h"
 #include "sharedMemory.h"
 #include "gameCode.h"
+#include "ipcCommands.h"
 #include "cache.h"
 #include "errorDisplay/ErrorDisplay.h"
 #include "patches/PatchCollection.h"
@@ -17,6 +18,7 @@
 #include "patches/arm7/sdk5/Sdk5DsiSdCardRedirectPatch.h"
 #include "patches/arm7/PokemonDownloaderArm7Patch.h"
 #include "patches/arm7/cheats/CheatEnginePatch.h"
+#include "patches/arm7/ReadUserInfoLanguagePatch.h"
 #include "patches/arm7/ExitComboArm7Patch.h"
 #include "patches/arm7/DsiBiosPitchTablePatch.h"
 #include "patches/DsiBiosLz77SwiPatch.h"
@@ -36,9 +38,9 @@ static u32 correctAddress(u32 address, bool runInDSiMode)
     }
 }
 
-void* Arm7Patcher::ApplyPatches(const LoaderPlatform* loaderPlatform, u32 cheatsLength, void*& cheatsPtr,
-    char*& bannerSavePathPtr, bool exitComboArm9Installed, bool& exitComboArm7Installed, bool runInDSiMode,
-    bool keepDsiBios) const
+void* Arm7Patcher::ApplyPatches(const LoaderPlatform* loaderPlatform, u32 cheatsLength, u32 languageOverride,
+    void*& cheatsPtr, char*& bannerSavePathPtr, bool exitComboArm9Installed, bool& exitComboArm7Installed,
+    bool runInDSiMode, bool keepDsiBios) const
 {
     cheatsPtr = nullptr;
     exitComboArm7Installed = false;
@@ -113,6 +115,11 @@ void* Arm7Patcher::ApplyPatches(const LoaderPlatform* loaderPlatform, u32 cheats
             cheatsPtr = cheats;
             patchCollection.AddPatch(new CheatEnginePatch(cheats));
             mainMemoryArenaLo += cheatsLength;
+        }
+
+        if (languageOverride != IPC_LANGUAGE_OVERRIDE_NONE)
+        {
+            patchCollection.AddPatch(new ReadUserInfoLanguagePatch(languageOverride));
         }
 
         // The in-game exit needs its arm7 half as well, once the arm9 half is in

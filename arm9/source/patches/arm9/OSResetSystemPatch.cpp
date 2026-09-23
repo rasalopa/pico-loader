@@ -130,6 +130,7 @@ void OSResetSystemPatch::EmitRebootCode(PatchContext& patchContext)
     );
 
     _cheatsPointer = patchCodePart2->GetCheatsPointerAtTarget();
+    _gameLanguagePointer = patchCodePart2->GetGameLanguagePointerAtTarget();
     _rebootCode = patchCode;
 }
 

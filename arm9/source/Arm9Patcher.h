@@ -19,6 +19,10 @@ public:
         ///        This pointer must be set to keep cheats over soft resets.
         void** softResetCheatsPointer;
 
+        /// @brief Pointer to the game language used for soft reset.
+        ///        This value must be set to keep the game language over soft resets.
+        u16* softResetGameLanguagePointer;
+
         /// @brief The arm9 half of the in-game exit, or \c nullptr when it was not
         ///        installed. The arm7 patcher only adds its half when this one is in.
         ExitComboPatch* exitComboPatch;

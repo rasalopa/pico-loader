@@ -50,6 +50,7 @@ static u16 sIsCloneBootRom;
 static u16 sRunInDSiMode;
 static loader_info_t sLoaderInfo;
 static void** sSoftResetCheatsPointer = nullptr;
+static u16* sSoftResetGameLanguagePointer = nullptr;
 static ExitComboPatch* sExitComboPatch = nullptr;
 static u16 sKeepDsiBios; // not a bool: byte writes to vram are lost
 
@@ -163,27 +164,32 @@ static void handleApplyArm9PatchesCommand()
         sRunInDSiMode,
         &sLoaderInfo);
     sSoftResetCheatsPointer = result.softResetCheatsPointer;
+    sSoftResetGameLanguagePointer = result.softResetGameLanguagePointer;
     sExitComboPatch = result.exitComboPatch;
     sKeepDsiBios = result.keepDsiBios;
     ipc_sendWordDirect(1);
 }
 
-static void handleApplyArm7PatchesCommand(u32 cheatsLength)
+static void handleApplyArm7PatchesCommand(u32 cheatsLength, u32 languageOverride)
 {
     void* cheats = nullptr;
     char* bannerSavePath = nullptr;
     bool exitComboArm7Installed = false;
     void* patchSpaceStart = Arm7Patcher().ApplyPatches(
-        sLoaderPlatform, cheatsLength, cheats, bannerSavePath, sExitComboPatch != nullptr, exitComboArm7Installed,
-        sRunInDSiMode, sKeepDsiBios);
+        sLoaderPlatform, cheatsLength, languageOverride, cheats, bannerSavePath, sExitComboPatch != nullptr,
+        exitComboArm7Installed, sRunInDSiMode, sKeepDsiBios);
     if (sSoftResetCheatsPointer != nullptr)
     {
         *sSoftResetCheatsPointer = cheats;
     }
+    if (sSoftResetGameLanguagePointer != nullptr)
+    {
+        *sSoftResetGameLanguagePointer = languageOverride;
+    }
 
     // Without its arm7 half the exit can never fire, so the arm9 half goes too.
-    // After the cheats pointer above: when the exit brought its own reboot code,
-    // that pointer is inside it. The game still keeps the dsi bios then, as its
+    // After the pointers above: when the exit brought its own reboot code,
+    // they are inside it. The game still keeps the dsi bios then, as its
     // bios patches are already in.
     if (sExitComboPatch != nullptr && !exitComboArm7Installed)
     {
@@ -389,7 +395,8 @@ static void handleArm7Command(u32 command)
         case IPC_COMMAND_ARM9_APPLY_ARM7_PATCHES:
         {
             u32 cheatsLength = receiveFromArm7();
-            handleApplyArm7PatchesCommand(cheatsLength);
+            u32 languageOverride = receiveFromArm7();
+            handleApplyArm7PatchesCommand(cheatsLength, languageOverride);
             break;
         }
         case IPC_COMMAND_ARM9_SET_AP_INFO:

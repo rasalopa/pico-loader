@@ -9,6 +9,15 @@
   across the game's own soft resets, and passes the count back after the in-game exit. Pico
   Launcher Enhanced shows it from its next version. A launcher asks with a flag in a new part of
   the header at 0x480, see `include/picoLoader7.h`. The official launcher doesn't use it.
+- A launcher can pick the language a game starts in, with `gameLanguage` in the API v4 part of
+  the header, see `include/picoLoader7.h`. The loader ignores a language the rom's region doesn't
+  include. From LNH-team/pico-loader#226 by tasken.
+
+#### Fixed
+- On a DSi or 3DS, games in DSi mode get a language their region includes, now also in the user
+  settings that DS code reads. US games used to start in English on a French or Spanish console,
+  and European games in Japanese, Chinese or Korean. Australian games start in English. From the
+  same pull request.
 
 ### [enhanced-v1.0.1]
 

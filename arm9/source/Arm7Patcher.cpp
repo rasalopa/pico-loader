@@ -91,7 +91,8 @@ void* Arm7Patcher::ApplyPatches(const LoaderPlatform* loaderPlatform, u32 cheats
             ErrorDisplay().PrintError("Failed to apply arm7 patches.");
         }
 
-        const u32 arm7PatchSpaceSize = 0x800;
+        // 0x40 over upstream's 0x800, so the exit combo still fits after cheats and a game language
+        const u32 arm7PatchSpaceSize = 0x840;
         void* privateWramHeapStart = arm7ArenaPatch->GetArm7PrivateWramArenaLo();
         u32 mainMemoryArenaLo = (u32)arm7ArenaPatch->GetMainMemoryArenaLo();
         if (0x0380F780 - (u32)privateWramHeapStart - 0x2100 >= arm7PatchSpaceSize)

@@ -319,6 +319,7 @@ extern "C" void loaderMain()
             gLoaderHeader.loadParams.romPath[sizeof(gLoaderHeader.loadParams.romPath) - 1] = 0;
             gLoaderHeader.loadParams.savePath[0] = 0;
             sLoader.SetCheats(nullptr); // the copied cheats belong to the game
+            gLoaderHeader.v4.gameLanguage = PLOAD_GAME_LANGUAGE_AUTO; // and so does the language
             sLoader.SetRomPath(gLoaderHeader.loadParams.romPath);
             handleSavePath();
             sLoader.SetArguments(nullptr, 0);

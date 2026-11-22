@@ -21,3 +21,4 @@ pload_header7_t gLoaderHeader
 
 static_assert(offsetof(pload_header7_t, v4) == 0x414);
 static_assert(offsetof(pload_header7_t, enhanced) == 0x480);
+static_assert(sizeof(pload_header7_t) == 0x48C);

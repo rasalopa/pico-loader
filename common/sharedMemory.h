@@ -84,10 +84,10 @@ static_assert(sizeof(shared_memory_ntr_t) == 0x800);
 #define EXIT_REQUEST_PLAY_MAGIC     0x59414C50 // 'PLAY'
 
 /// @brief Block used to request an in-game exit to the launcher.
-///        The loader fills pathMagic, pathChecksum, launcherPath and playMagic at
-///        boot, and adds to playFrames at each soft reset of the game; the arm9 exit
-///        combo patch code only ever writes requestMagic, and the arm7 exit patch
-///        code only ever writes comboMagic.
+///        The loader fills pathMagic, pathChecksum, launcherPath, playMagic and
+///        exitComboKeys at boot, and adds to playFrames at each soft reset of the
+///        game; the arm9 exit combo patch code only ever writes requestMagic, and
+///        the arm7 exit patch code only ever writes comboMagic.
 /// @note  The first four words deliberately share one cache line: the arm9 patch
 ///        code invalidates that single line to read the comboMagic published by
 ///        the arm7, which has no cache of its own.
@@ -113,9 +113,13 @@ struct exit_request_block_t
 
     /// @brief The game's vblank counter summed over its soft resets, which wipe it.
     u32 playFrames;
+
+    /// @brief The exit combo keys from the header, kept here because the game's own
+    ///        soft resets reload the header from the file. The patch checks them.
+    u32 exitComboKeys;
 };
 
-static_assert(sizeof(exit_request_block_t) == 0x118);
+static_assert(sizeof(exit_request_block_t) == 0x11C);
 
 static inline u32 exit_request_calcChecksum(const char (&launcherPath)[256])
 {

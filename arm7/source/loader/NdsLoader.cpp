@@ -847,6 +847,7 @@ void NdsLoader::WriteExitRequestBlock()
     strncpy(exitRequest.launcherPath, _launcherPath, sizeof(exitRequest.launcherPath) - 1);
     exitRequest.pathChecksum = exit_request_calcChecksum(exitRequest.launcherPath);
     exitRequest.pathMagic = EXIT_REQUEST_PATH_MAGIC;
+    exitRequest.exitComboKeys = gLoaderHeader.enhanced.exitComboKeys;
     if (_countPlayTime)
     {
         exitRequest.playMagic = EXIT_REQUEST_PLAY_MAGIC;

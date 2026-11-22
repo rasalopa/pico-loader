@@ -23,6 +23,38 @@ static const u32 sPrioDispatchPattern[] = { 0xE59C1210u, 0xE92D0002u, 0xE28FE000
 // mov ip, #0x04000000; add r1, ip, #0x208; ldrh r0, [r1]; tst r0, r0.
 static const u32 sPrioHandlerEntryPattern[] = { 0xE3A0C301u, 0xE28C1F82u, 0xE1D100B0u, 0xE1100000u };
 
+// Keys as in REG_KEYINPUT. Not libtwl's names: its sio.h swaps Left and Right.
+#define EXIT_COMBO_SELECT   (1u << 2)
+#define EXIT_COMBO_START    (1u << 3)
+#define EXIT_COMBO_RIGHT    (1u << 4)
+#define EXIT_COMBO_LEFT     (1u << 5)
+#define EXIT_COMBO_UP       (1u << 6)
+#define EXIT_COMBO_DOWN     (1u << 7)
+#define EXIT_COMBO_R        (1u << 8)
+#define EXIT_COMBO_L        (1u << 9)
+#define EXIT_COMBO_DEFAULT  (EXIT_COMBO_L | EXIT_COMBO_R | EXIT_COMBO_RIGHT | EXIT_COMBO_SELECT)
+
+// The launcher's combo, or the default when it breaks a rule: only L, R, Start, Select
+// and the d-pad, at least three of them with Start or Select, and none the player can't
+// hold together or that resets many games first (L, R, Start and Select).
+static u32 getExitComboMask(u32 keys)
+{
+    u32 count = 0;
+    for (u32 bits = keys; bits != 0; bits &= bits - 1)
+        count++;
+    const u32 allowed = EXIT_COMBO_DEFAULT | EXIT_COMBO_START | EXIT_COMBO_LEFT | EXIT_COMBO_UP | EXIT_COMBO_DOWN;
+    const u32 sdkReset = EXIT_COMBO_L | EXIT_COMBO_R | EXIT_COMBO_START | EXIT_COMBO_SELECT;
+    if ((keys & ~allowed) != 0 || count < 3
+        || (keys & (EXIT_COMBO_START | EXIT_COMBO_SELECT)) == 0
+        || (keys & (EXIT_COMBO_LEFT | EXIT_COMBO_RIGHT)) == (EXIT_COMBO_LEFT | EXIT_COMBO_RIGHT)
+        || (keys & (EXIT_COMBO_UP | EXIT_COMBO_DOWN)) == (EXIT_COMBO_UP | EXIT_COMBO_DOWN)
+        || (keys & sdkReset) == sdkReset)
+    {
+        return EXIT_COMBO_DEFAULT;
+    }
+    return keys;
+}
+
 bool ExitComboArm7Patch::FindPatchTarget(PatchContext& patchContext)
 {
     if (_searched)
@@ -106,6 +138,9 @@ void ExitComboArm7Patch::ApplyPatch(PatchContext& patchContext)
     u32 sdRead = readsave_sdread_asm_address;
     u32 sdWrite = writesave_sdwrite_asm_address;
 
+    u32 comboMask = getExitComboMask(TWL_SHARED_MEMORY->exitRequest.exitComboKeys);
+    LOG_DEBUG("Arm7 exit combo keys 0x%X, using 0x%X\n", TWL_SHARED_MEMORY->exitRequest.exitComboKeys, comboMask);
+
     auto exitComboPatchCode = patchContext.GetPatchCodeCollection().AddUniquePatchCode<ExitComboArm7PatchCode>
     (
         patchContext.GetPatchHeap(),
@@ -114,7 +149,8 @@ void ExitComboArm7Patch::ApplyPatch(PatchContext& patchContext)
         sdWrite,
         _dispatchTail[4], // irq table address literal
         _dispatchTail[5], // irq return address literal
-        _prioReturnOffset
+        _prioReturnOffset,
+        comboMask
     );
 
     _dispatchTail[0] = 0xE51FF004; // ldr pc,= address

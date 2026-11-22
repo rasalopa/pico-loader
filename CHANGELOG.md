@@ -12,6 +12,11 @@
 - A launcher can pick the language a game starts in, with `gameLanguage` in the API v4 part of
   the header, see `include/picoLoader7.h`. The loader ignores a language the rom's region doesn't
   include. From LNH-team/pico-loader#226 by tasken.
+- A launcher can change the keys of the in-game exit, with `exitComboKeys` in the Enhanced part
+  of the header at 0x488, see `include/picoLoader7.h`. They can be L, R, Start, Select and the
+  d-pad, at least three of them with Start or Select. Keys that break the rules there, or none,
+  give L+R+Right+Select as before. The keys stay through the game's own soft resets. Pico
+  Launcher Enhanced takes them from `exitCombo` in `settings.json` from its next version.
 
 #### Fixed
 - On a DSi or 3DS, games in DSi mode get a language their region includes, now also in the user

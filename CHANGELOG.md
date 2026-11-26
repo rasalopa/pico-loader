@@ -23,6 +23,8 @@
   settings that DS code reads. US games used to start in English on a French or Spanish console,
   and European games in Japanese, Chinese or Korean. Australian games start in English. From the
   same pull request.
+- On a DS or DS Lite, Mario vs. Donkey Kong: Mini-Land Mayhem! shows its sprites now. Mario used
+  to be missing in the levels. From LNH-team/pico-loader#218 by danyocom.
 
 ### [enhanced-v1.0.1]
 

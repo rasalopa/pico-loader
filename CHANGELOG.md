@@ -2,7 +2,7 @@
 
 ## Enhanced fork
 
-### [Unreleased]
+### [enhanced-v1.1.0]
 
 #### Added
 - Play time for the launcher: when it asks for it, the loader counts the frames a DS game runs,

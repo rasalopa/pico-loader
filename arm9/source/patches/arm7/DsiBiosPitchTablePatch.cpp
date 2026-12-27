@@ -19,6 +19,11 @@ static const u32 sVeneerBx = 0xE12FFF1C;
 static const u32 sVeneerLdrRel = 0xE59FC004;
 static const u32 sVeneerAddRel = 0xE08FC00C;
 
+// The sdk 5 thunk checks 0x0380FFC8 before its own fix, but the crt0 clears that word while scfg is open.
+static const u16 sSdk5Thunk[] = { 0x4B06, 0x781A, 0x0791, 0xD303, 0x06D1, 0xD201, 0x4904, 0x1A40, sThunkSwi1B };
+static const u32 sSdk5CheckLength = 6;
+static const u16 sThumbNop = 0x46C0;
+
 static bool isPlausibleModuleParams(const nds_header_ntr_t* romHeader, const module_params_ntr_t* moduleParams)
 {
     u32 start = romHeader->arm7LoadAddress;
@@ -84,6 +89,21 @@ bool DsiBiosPitchTablePatch::FindPatchTarget(PatchContext& patchContext)
     auto romHeader = (const nds_header_ntr_t*)TWL_SHARED_MEMORY->ntrSharedMem.romHeader;
     _moduleParams = 0;
     _thunkAddress = 0;
+    _sdk5Thunk = nullptr;
+
+    if (patchContext.GetSdkVersion().IsTwlSdk())
+    {
+        for (u32 offset = 0; offset + sizeof(sSdk5Thunk) <= romHeader->arm7Size; offset += 2)
+        {
+            u16* ptr = (u16*)(romHeader->arm7LoadAddress + offset);
+            if (ptr[0] == sSdk5Thunk[0] && memcmp(ptr, sSdk5Thunk, sizeof(sSdk5Thunk)) == 0)
+            {
+                LOG_DEBUG("Arm7 sdk 5 pitch table thunk at 0x%X\n", (u32)ptr);
+                _sdk5Thunk = ptr;
+                return true;
+            }
+        }
+    }
 
     auto moduleParams = findArm7ModuleParams(romHeader);
     if (!moduleParams)
@@ -121,6 +141,15 @@ bool DsiBiosPitchTablePatch::FindPatchTarget(PatchContext& patchContext)
 
 void DsiBiosPitchTablePatch::ApplyPatch(PatchContext& patchContext)
 {
+    if (_sdk5Thunk)
+    {
+        for (u32 i = 0; i < sSdk5CheckLength; i++)
+        {
+            _sdk5Thunk[i] = sThumbNop;
+        }
+        return;
+    }
+
     if (!_thunkAddress)
         return;
 

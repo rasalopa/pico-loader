@@ -2,6 +2,12 @@
 
 ## Enhanced fork
 
+### [Unreleased]
+
+#### Fixed
+- On a DSi or 3DS, DS games built with SDK 5, like Kirby Mass Attack and Puyo Puyo!! 20th
+  Anniversary, play their music in tune. The notes were wrong since enhanced-v1.0.0.
+
 ### [enhanced-v1.1.0]
 
 #### Added

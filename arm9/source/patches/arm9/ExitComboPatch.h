@@ -27,6 +27,7 @@ private:
     // 32-bit fields only: patches live in vram, where byte writes are lost on DS and DS Lite.
     OSResetSystemPatch* _osResetSystemPatch;
     u32* _dispatchTail = nullptr;
+    const void* _ownDispatcher = nullptr;
     u32 _savedTail[2];
     u32 _hookEntry = 0;
     u32* _savedGameWords = nullptr;

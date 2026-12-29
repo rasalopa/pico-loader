@@ -55,6 +55,48 @@ patch_exitcombo_hook_table_address:
 patch_exitcombo_hook_return_address:
     .word 0
 
+// ---------------------------------------------------------------- hook, own dispatcher
+// Does the two instructions it displaces and goes back into the game's dispatcher,
+// which may still need lr.
+.section "patch_exitcombo_ownhook", "ax"
+.global patch_exitcombo_ownhook_entry
+.type patch_exitcombo_ownhook_entry, %function
+patch_exitcombo_ownhook_entry:
+    cmp r0, #0 // irq index 0 = vblank
+    bne 1f
+    ldr r1, patch_exitcombo_ownhook_block_address
+    mcr p15, 0, r1, c7, c6, 1 // invalidate the line, the arm7 has no cache
+    ldr r2, [r1, #0x0C] // exit_request_block_t::comboMagic
+    ldr r3, ownHookComboMagic
+    cmp r2, r3
+    bne 1f
+    stmfd sp!, {lr}
+    ldr r12, patch_exitcombo_ownhook_check_address
+    blx r12
+    ldmfd sp!, {lr}
+1:
+    ldr r1, patch_exitcombo_ownhook_table_address
+.global patch_exitcombo_ownhook_displaced
+patch_exitcombo_ownhook_displaced:
+    .word 0
+    .word 0
+    ldr pc, patch_exitcombo_ownhook_resume_address
+
+ownHookComboMagic:
+    .word 0x424D4F43 // EXIT_REQUEST_COMBO_MAGIC
+.global patch_exitcombo_ownhook_block_address
+patch_exitcombo_ownhook_block_address:
+    .word 0
+.global patch_exitcombo_ownhook_check_address
+patch_exitcombo_ownhook_check_address:
+    .word 0
+.global patch_exitcombo_ownhook_table_address
+patch_exitcombo_ownhook_table_address:
+    .word 0
+.global patch_exitcombo_ownhook_resume_address
+patch_exitcombo_ownhook_resume_address:
+    .word 0
+
 // ---------------------------------------------------------------- check
 // r1 = block, r0 = 0, lr = back into the hook.
 // Only between card operations: the sdk holds its card lock word for every rom

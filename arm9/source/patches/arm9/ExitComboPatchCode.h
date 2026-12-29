@@ -3,11 +3,13 @@
 #include "sections.h"
 
 DEFINE_SECTION_SYMBOLS(patch_exitcombo_hook);
+DEFINE_SECTION_SYMBOLS(patch_exitcombo_ownhook);
 DEFINE_SECTION_SYMBOLS(patch_exitcombo_check);
 DEFINE_SECTION_SYMBOLS(patch_exitcombo_wait);
 DEFINE_SECTION_SYMBOLS(patch_exitcombo_teardown);
 
 extern "C" void patch_exitcombo_hook_entry(void);
+extern "C" void patch_exitcombo_ownhook_entry(void);
 extern "C" void patch_exitcombo_check_entry(void);
 extern "C" void patch_exitcombo_wait_entry(void);
 extern "C" void patch_exitcombo_teardown_entry(void);
@@ -16,6 +18,11 @@ extern u32 patch_exitcombo_hook_block_address;
 extern u32 patch_exitcombo_hook_check_address;
 extern u32 patch_exitcombo_hook_table_address;
 extern u32 patch_exitcombo_hook_return_address;
+extern u32 patch_exitcombo_ownhook_displaced[2];
+extern u32 patch_exitcombo_ownhook_block_address;
+extern u32 patch_exitcombo_ownhook_check_address;
+extern u32 patch_exitcombo_ownhook_table_address;
+extern u32 patch_exitcombo_ownhook_resume_address;
 extern u32 patch_exitcombo_check_wait_address;
 extern u32 patch_exitcombo_wait_teardown_address;
 extern u32 patch_exitcombo_teardown_resetpool_address;
@@ -89,5 +96,27 @@ public:
     const void* GetEntryFunction() const
     {
         return GetAddressAtTarget((void*)patch_exitcombo_hook_entry);
+    }
+};
+
+/// @brief The hook for a game with an irq dispatcher of its own.
+class ExitComboOwnHookPatchCode : public PatchCode
+{
+public:
+    ExitComboOwnHookPatchCode(PatchHeap& patchHeap, u32 blockAddress, const ExitComboCheckPatchCode* check,
+        u32 irqTableAddress, u32 displaced0, u32 displaced1, u32 resumeAddress)
+        : PatchCode(SECTION_START(patch_exitcombo_ownhook), SECTION_SIZE(patch_exitcombo_ownhook), patchHeap)
+    {
+        patch_exitcombo_ownhook_block_address = blockAddress;
+        patch_exitcombo_ownhook_check_address = (u32)check->GetEntryFunction();
+        patch_exitcombo_ownhook_table_address = irqTableAddress;
+        patch_exitcombo_ownhook_displaced[0] = displaced0;
+        patch_exitcombo_ownhook_displaced[1] = displaced1;
+        patch_exitcombo_ownhook_resume_address = resumeAddress;
+    }
+
+    const void* GetEntryFunction() const
+    {
+        return GetAddressAtTarget((void*)patch_exitcombo_ownhook_entry);
     }
 };

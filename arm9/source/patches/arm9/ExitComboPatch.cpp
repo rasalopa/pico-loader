@@ -24,6 +24,30 @@ static_assert(offsetof(shared_memory_twl_t, ntrSharedMem) + offsetof(shared_memo
 // bytes vary across SDK versions.
 static const u32 sIrqDispatchTailPattern[] = { 0xE59F1008u, 0xE7910100u, 0xE59FE004u, 0xE12FFF10u };
 
+// Dispatchers only one game has. The hook replaces two words, and what follows counts
+// from the first of them.
+struct own_dispatcher_t
+{
+    u32 pattern[4];
+    u32 hookWord; // in the pattern
+    u32 displaced[2]; // after a load of the irq table address in r1
+    u32 callWord;
+    u32 call[2]; // the load of lr and the bx, checked as well
+    u32 tableLiteral;
+    u32 returnLiteral;
+    u32 resumeToReturn; // in bytes, from the word after the hook to the irq return address
+};
+
+static const own_dispatcher_t sOwnDispatchers[] =
+{
+    // Black Sigil: ldr r1, [pc, #0x44]; ldr r0, [r1, r0, lsl #2]; mrs r3, cpsr; bic r3, r3, #0xDF
+    { { 0xE59F1044u, 0xE7910100u, 0xE10F3000u, 0xE3C330DFu }, 0, { 0xE7910100u, 0xE1A00000u },
+        7, { 0xE59FE02Cu, 0xE12FFF10u }, 19, 20, 0x1C },
+    // Viva Pinata: ldr r1, [pc, #0x14]; rsbs r0, r0, #31; ldr r2, [r1, r0, lsl #2]; cmp r0, #10
+    { { 0xE59F1014u, 0xE270001Fu, 0xE7912100u, 0xE350000Au }, 2, { 0xE7912100u, 0xE350000Au },
+        3, { 0x159FE004u, 0xE12FFF12u }, 5, 6, 0x14 }
+};
+
 // Whether a word can be an arm instruction with condition al, eq or ne.
 static bool IsLikelyArm(u32 word)
 {
@@ -65,6 +89,20 @@ bool ExitComboPatch::FindPatchTarget(PatchContext& patchContext)
     }
     else
     {
+        for (const auto& dispatcher : sOwnDispatchers)
+        {
+            u32* found = patchContext.FindPattern32(dispatcher.pattern, sizeof(dispatcher.pattern));
+            if (!found)
+                continue;
+            u32* hook = found + dispatcher.hookWord;
+            if (hook[dispatcher.callWord] == dispatcher.call[0] && hook[dispatcher.callWord + 1] == dispatcher.call[1])
+            {
+                _dispatchTail = hook;
+                _ownDispatcher = &dispatcher;
+                LOG_DEBUG("Own irq dispatcher found at 0x%p\n", _dispatchTail);
+                return true;
+            }
+        }
         LOG_DEBUG("Irq dispatch tail not found\n");
     }
     return true; // optional patch
@@ -97,7 +135,7 @@ void ExitComboPatch::ApplyPatch(PatchContext& patchContext)
         SECTION_SIZE(patch_exitcombo_teardown),
         SECTION_SIZE(patch_exitcombo_wait),
         SECTION_SIZE(patch_exitcombo_check),
-        SECTION_SIZE(patch_exitcombo_hook)
+        _ownDispatcher ? SECTION_SIZE(patch_exitcombo_ownhook) : SECTION_SIZE(patch_exitcombo_hook)
     };
     constexpr u32 sizeCount = sizeof(sizes) / sizeof(sizes[0]);
     u32 first = emitRebootCode ? 0 : 3;
@@ -155,17 +193,28 @@ void ExitComboPatch::ApplyPatch(PatchContext& patchContext)
         rebootCode->GetPoolAtTarget(), rebootCode->GetBootLoaderBinariesFunction());
     auto wait = patchCodes.AddUniquePatchCode<ExitComboWaitPatchCode>(patchHeap, teardown);
     auto check = patchCodes.AddUniquePatchCode<ExitComboCheckPatchCode>(patchHeap, wait);
-    auto hook = patchCodes.AddUniquePatchCode<ExitComboHookPatchCode>(patchHeap, blockAddress, check,
-        _dispatchTail[4],  // irq table address literal
-        _dispatchTail[5]); // irq return address literal
+    const void* hookEntry;
+    if (_ownDispatcher)
+    {
+        auto dispatcher = (const own_dispatcher_t*)_ownDispatcher;
+        hookEntry = patchCodes.AddUniquePatchCode<ExitComboOwnHookPatchCode>(patchHeap, blockAddress, check,
+            _dispatchTail[dispatcher->tableLiteral], dispatcher->displaced[0], dispatcher->displaced[1],
+            _dispatchTail[dispatcher->returnLiteral] - dispatcher->resumeToReturn)->GetEntryFunction();
+    }
+    else
+    {
+        hookEntry = patchCodes.AddUniquePatchCode<ExitComboHookPatchCode>(patchHeap, blockAddress, check,
+            _dispatchTail[4],  // irq table address literal
+            _dispatchTail[5])->GetEntryFunction(); // irq return address literal
+    }
 
-    LOG_DEBUG("Exit combo hook 0x%p, check 0x%p, wait 0x%p, teardown 0x%p\n", hook->GetEntryFunction(),
+    LOG_DEBUG("Exit combo hook 0x%p, check 0x%p, wait 0x%p, teardown 0x%p\n", hookEntry,
         check->GetEntryFunction(), wait->GetEntryFunction(), teardown->GetEntryFunction());
     // Each entry is the start of its piece, so this only fails if Alloc ever stops
     // doing what CanAllocInOrder does. The pieces are copied in anyway, but without
     // the hook nothing reaches them, and what was saved is not what they cover.
     if (teardown->GetEntryFunction() != addresses[3] || wait->GetEntryFunction() != addresses[4] ||
-        check->GetEntryFunction() != addresses[5] || hook->GetEntryFunction() != addresses[6])
+        check->GetEntryFunction() != addresses[5] || hookEntry != addresses[6])
     {
         LOG_WARNING("Exit combo pieces not where planned, left out\n");
         delete[] _savedGameWords;
@@ -175,7 +224,7 @@ void ExitComboPatch::ApplyPatch(PatchContext& patchContext)
 
     _savedTail[0] = _dispatchTail[0];
     _savedTail[1] = _dispatchTail[1];
-    _hookEntry = (u32)hook->GetEntryFunction();
+    _hookEntry = (u32)hookEntry;
     _dispatchTail[0] = 0xE51FF004; // ldr pc,= address
     _dispatchTail[1] = _hookEntry;
     _installed = 1;

@@ -6,6 +6,7 @@
 #include <libtwl/ipc/ipcSync.h>
 #include <libtwl/i2c/i2cMcu.h>
 #include <libtwl/sio/sioRtc.h>
+#include <libtwl/spi/spiPmic.h>
 #include <libtwl/sound/sound.h>
 #include <libtwl/sound/soundChannel.h>
 #include <libtwl/sound/soundCapture.h>
@@ -311,6 +312,11 @@ extern "C" void loaderMain()
         if (exitRequest)
         {
             LOG_DEBUG("Exit to launcher requested\n");
+            // The game may have turned a screen's light off, or be stopped in a transfer.
+            spi_waitBusy();
+            REG_SPICNT = 0;
+            pmic_writeRegister(PMIC_REG_CONTROL, pmic_readRegister(PMIC_REG_CONTROL)
+                | PMIC_CONTROL_TOP_BACKLIGHT_ENABLE | PMIC_CONTROL_BOTTOM_BACKLIGHT_ENABLE);
             // after a soft reset the header contains the file image, so the
             // launcher path only survives inside the exit request block;
             // gLoaderHeader lives in vram and is safe from ClearMainMemory

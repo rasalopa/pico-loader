@@ -42,6 +42,8 @@
 #define PARENT_SECTION_END      0x02003000
 
 #define REQUIRED_PATCH_HEAP_SPACE   0x500
+// Deca Sports DS has no room for the exit combo in less
+#define PARENT_PATCH_HEAP_SPACE     0x700
 
 typedef void (*uncompress_func_t)(void* compressedEnd);
 
@@ -214,9 +216,10 @@ Arm9Patcher::PatchResult Arm9Patcher::ApplyPatches(const LoaderPlatform* loaderP
 
             if (availableParentSize >= REQUIRED_PATCH_HEAP_SPACE)
             {
+                u32 parentHeapSize = availableParentSize >= PARENT_PATCH_HEAP_SPACE
+                    ? PARENT_PATCH_HEAP_SPACE : REQUIRED_PATCH_HEAP_SPACE;
                 patchContext.GetPatchHeap().AddFreeSpace(
-                    (void*)(PARENT_SECTION_END - REQUIRED_PATCH_HEAP_SPACE),
-                    REQUIRED_PATCH_HEAP_SPACE);
+                    (void*)(PARENT_SECTION_END - parentHeapSize), parentHeapSize);
                 LOG_DEBUG("Placing patches in .parent section\n");
             }
             else

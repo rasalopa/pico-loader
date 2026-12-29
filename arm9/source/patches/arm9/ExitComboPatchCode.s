@@ -147,6 +147,12 @@ patch_exitcombo_teardown_entry:
 
     str r2, [r1, #0x5A0] // resetParam
 
+    // The backdrop shows while the loader takes the vram, a bright pink in some games.
+    mov r0, #0x05000000
+    strh r2, [r0] // GFX_PLTT_BG_MAIN[0] = 0
+    add r0, r0, #0x400
+    strh r2, [r0] // GFX_PLTT_BG_SUB[0] = 0
+
     // Into the reboot code past its reset of the game's arm7, which ours already
     // parked, with the registers its entry would have loaded from its pool.
     ldr r0, patch_exitcombo_teardown_resetpool_address

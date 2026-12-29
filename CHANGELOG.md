@@ -7,6 +7,11 @@
 #### Fixed
 - On a DSi or 3DS, DS games built with SDK 5, like Kirby Mass Attack and Puyo Puyo!! 20th
   Anniversary, play their music in tune. The notes were wrong since enhanced-v1.0.0.
+- The in-game exit works in Black Sigil, Viva Piñata: Pocket Paradise, Deca Sports DS, Imagine:
+  Boutique Owner, Smart Girl's Party Game and My Amusement Park. The keys did nothing there.
+- Both screens are lit in the launcher after the in-game exit. Some games turn one off while they
+  load, like GoldenEye 007 and Call of Duty: Modern Warfare: Mobilized, and it stayed black.
+- Some games no longer flash white or another color on the way out, like Pokémon Platinum.
 
 ### [enhanced-v1.1.0]
 

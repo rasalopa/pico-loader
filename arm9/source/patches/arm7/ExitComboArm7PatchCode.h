@@ -8,6 +8,7 @@ extern "C" void patch_exitcombo_arm7_entry(void);
 extern "C" void patch_exitcombo_arm7_prioentry(void);
 extern "C" void patch_exitcombo_arm7_sdread(void);
 extern "C" void patch_exitcombo_arm7_sdwrite(void);
+extern "C" void patch_exitcombo_arm7_saveread(void);
 
 extern u32 patch_exitcombo_arm7_block_address;
 extern u32 patch_exitcombo_arm7_table_address;
@@ -55,5 +56,11 @@ public:
     const void* GetSdWriteFunction() const
     {
         return GetAddressAtTarget((void*)patch_exitcombo_arm7_sdwrite);
+    }
+
+    /// @brief The sd read of the routine that only reads a save.
+    const void* GetSaveReadFunction() const
+    {
+        return GetAddressAtTarget((void*)patch_exitcombo_arm7_saveread);
     }
 };

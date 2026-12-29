@@ -169,7 +169,7 @@ void ExitComboArm7Patch::ApplyPatch(PatchContext& patchContext)
     {
         u32 readWrapper = (u32)exitComboPatchCode->GetSdReadFunction();
         if (readsave_sdread_asm_address == sdRead)
-            readsave_sdread_asm_address = readWrapper;
+            readsave_sdread_asm_address = (u32)exitComboPatchCode->GetSaveReadFunction();
         if (writesave_sdread_asm_address == sdRead)
             writesave_sdread_asm_address = readWrapper;
         if (verifysave_sdread_asm_address == sdRead)

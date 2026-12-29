@@ -260,6 +260,27 @@ saveCall:
     pop {r3}
     bx r3
 
+// The save read's way in, with r4 = bytes left and r5 = place in the save. One byte at
+// 0 is the sdk's check for a save chip, which My Amusement Park does every frame.
+.global patch_exitcombo_arm7_saveread
+.type patch_exitcombo_arm7_saveread, %function
+patch_exitcombo_arm7_saveread:
+    cmp r4, #1
+    bne patch_exitcombo_arm7_sdread
+    cmp r5, #0
+    bne patch_exitcombo_arm7_sdread
+    push {r4, lr}
+    adr r4, saveBusy
+    movs r3, #1
+    str r3, [r4] // saveBusy
+    ldr r3, patch_exitcombo_arm7_sdread_address
+    bl callR3
+    movs r3, #0
+    str r3, [r4] // saveBusy
+    pop {r4}
+    pop {r3}
+    bx r3
+
 callR3:
     bx r3
 

@@ -2,6 +2,7 @@
 #include "patches/PatchContext.h"
 #include "patches/platform/LoaderPlatform.h"
 #include "sharedMemory.h"
+#include "ndsHeader.h"
 #include "LoaderInfo.h"
 #include "OSResetSystemPatchCode.h"
 #include "ExitComboPatchCode.h"
@@ -23,19 +24,31 @@ static_assert(offsetof(shared_memory_twl_t, ntrSharedMem) + offsetof(shared_memo
 // bytes vary across SDK versions.
 static const u32 sIrqDispatchTailPattern[] = { 0xE59F1008u, 0xE7910100u, 0xE59FE004u, 0xE12FFF10u };
 
+// Whether a word can be an arm instruction with condition al, eq or ne.
+static bool IsLikelyArm(u32 word)
+{
+    u32 condition = word >> 28;
+    return condition == 0xE || condition <= 1;
+}
+
 // Retail games fill the gaps between the secure area system calls with random bytes, but
 // some romhacks keep code of their own there. These are words such code jumps or returns
-// with, which the filler of the retail games checked never holds.
-static bool HoldsArmBranch(const void* start, u32 size)
+// with. The filler of a few games holds one of the last two, so those need code ahead.
+static bool HoldsArmBranch(const void* start, u32 size, const void* gapsStart)
 {
     const u32* words = (const u32*)start;
     for (u32 i = 0; i < size / 4; i++)
     {
-        u32 word = words[i];
-        if (word == 0xE51FF004 ||                // ldr pc, [pc, #-4]
-            (word & 0xFFFFF000) == 0xE59FF000 || // ldr pc, [pc, #imm]
-            (word & 0xFFFFFFF0) == 0xE12FFF10 || // bx rN
-            (word & 0xFFFF8000) == 0xE8BD8000)   // pop {..., pc}
+        const u32* word = &words[i];
+        if (*word == 0xE51FF004 ||              // ldr pc, [pc, #-4]
+            (*word & 0xFFFFFFF0) == 0xE12FFF10) // bx rN
+        {
+            return true;
+        }
+        if (((*word & 0xFFFFF000) == 0xE59FF000 ||  // ldr pc, [pc, #imm]
+             (*word & 0xFFFF8000) == 0xE8BD8000) && // pop {..., pc}
+            word >= (const u32*)gapsStart + 3 &&
+            IsLikelyArm(word[-1]) + IsLikelyArm(word[-2]) + IsLikelyArm(word[-3]) >= 2)
         {
             return true;
         }
@@ -98,9 +111,10 @@ void ExitComboPatch::ApplyPatch(PatchContext& patchContext)
 
     // The mandatory patches took what they needed already; this takes more of the
     // same gaps, so leave the exit out rather than write over a romhack's code.
+    auto romHeader = (const nds_header_ntr_t*)TWL_SHARED_MEMORY->ntrSharedMem.romHeader;
     for (u32 i = first; i < sizeCount; i++)
     {
-        if (HoldsArmBranch(addresses[i], sizes[i]))
+        if (HoldsArmBranch(addresses[i], sizes[i], (const void*)romHeader->arm9LoadAddress))
         {
             LOG_DEBUG("Exit combo space holds code, left out\n");
             return;

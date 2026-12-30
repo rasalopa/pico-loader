@@ -211,6 +211,17 @@ void NdsLoader::Load(BootMode bootMode)
     {
         LOG_DEBUG("Sdk rom\n");
 
+        // Homebrew boots without the whole table and opens its files by itself.
+        constexpr u32 clusterMapSize = sizeof(SHARED_ROM_FILE_INFO->clusterMap) / sizeof(u32);
+        if (bootMode == BootMode::Normal && SHARED_ROM_FILE_INFO->clusterMap[0] > clusterMapSize)
+        {
+            ErrorDisplay().PrintError("The game is in %d pieces on the SD card.\n"
+                "Pico Loader can read up to %d.\n\n"
+                "Free some space on the card with a computer.\nThen delete the game but not its save and\ncopy the game again." ERROR_FORMAT_CARD_ADVICE,
+                SHARED_ROM_FILE_INFO->clusterMap[0] / 2 - 1, clusterMapSize / 2 - 1);
+            return;
+        }
+
         if (_runInDSiMode && !IsValidDSiRom())
         {
             LOG_WARNING("Broken DSi ROM detected\n");

@@ -1,5 +1,9 @@
 #pragma once
 
+/// @brief Last lines of the errors about a file in too many pieces.
+#define ERROR_FORMAT_CARD_ADVICE \
+    "\n\nIf it happens again copy the whole card to a\ncomputer. Then format the card as FAT32 and\ncopy it all back."
+
 /// @brief Class for displaying critical errors on screen.
 class ErrorDisplay
 {

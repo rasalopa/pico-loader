@@ -5,6 +5,7 @@
 #include "SaveListFactory.h"
 #include "fileInfo.h"
 #include "gameCode.h"
+#include "errorDisplay/ErrorDisplay.h"
 #include "CardSaveArranger.h"
 
 #define SAVE_LIST_PATH      "/_pico/savelist.bin"
@@ -136,6 +137,15 @@ bool CardSaveArranger::SetupCardSave(const nds_header_ntr_t* header, const TCHAR
     if (seekResult != FR_OK)
     {
         LOG_FATAL("Failed to make save cluster table. Result: %d\n", seekResult);
+        if (seekResult == FR_NOT_ENOUGH_CORE)
+        {
+            ErrorDisplay().PrintError("%s in %d pieces on the SD card.\n"
+                "Pico Loader can use up to %d.\n\n%s" ERROR_FORMAT_CARD_ADVICE,
+                initialSize == 0 ? "The new save would be" : "The save is",
+                clusterTab[0] / 2 - 1, sizeof(SHARED_SAVE_FILE_INFO->clusterMap) / sizeof(u32) / 2 - 1,
+                initialSize == 0 ? "Free some space on the card and start\nthe game again."
+                    : "Copy it to a computer and delete it from\nthe card. Free some space on the card and\ncopy it back.");
+        }
         return false;
     }
     SHARED_SAVE_FILE_INFO->clusterShift = __builtin_ctz(file->obj.fs->csize);

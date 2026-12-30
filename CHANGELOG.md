@@ -12,6 +12,9 @@
 - Both screens are lit in the launcher after the in-game exit. Some games turn one off while they
   load, like GoldenEye 007 and Call of Duty: Modern Warfare: Mobilized, and it stayed black.
 - Some games no longer flash white or another color on the way out, like Pokémon Platinum.
+- A game or a save in too many pieces on the SD card gets a message that says so and what to do.
+  The game used to stop at `Failed to load arm9.` or a white screen, and the save at
+  `Failed to setup save file.`
 
 ### [enhanced-v1.1.0]
 
